@@ -10892,3 +10892,27 @@ window.parseRDM=function(txt){
 };
 })();
 </script>
+
+<script id="v124-codigo-do-documento">
+/* v124 — usa o número do item da RDM / pedido de compra como código no estoque, em vez de gerar um novo */
+(function(){
+const pAnt=window.parseRDM;
+if(pAnt)window.parseRDM=function(){const r=pAnt.apply(this,arguments);window.__filaCodDoc=((r&&r.itens)||[]).map(it=>String(it.cod||'').trim());return r;};
+const addAnt=window.addLinhaReq;
+window.addLinhaReq=function(d){const r=addAnt.apply(this,arguments);
+  if(d&&window.__filaCodDoc&&window.__filaCodDoc.length){const c=window.__filaCodDoc.shift();
+    const rows=document.querySelectorAll('#rq-linhas .rq-linha'),row=rows[rows.length-1];if(row&&c)row.dataset.codDoc=c;}
+  return r;};
+const abrirAnt=window.abrirRequisicao;
+window.abrirRequisicao=function(){window.__filaCodDoc=[];return abrirAnt.apply(this,arguments);};
+const salvarAnt=window.salvarRequisicao;
+window.salvarRequisicao=function(orig){
+  const n=document.getElementById('rq-num'),num=n?n.value.trim():'';
+  const tags=[...document.querySelectorAll('#rq-linhas .rq-linha')].map(row=>({nome:(row.querySelector('.rq-nome')||{}).value||'',c:row.dataset.codDoc||''})).filter(t=>t.c);
+  const ret=salvarAnt.apply(this,arguments);
+  if(tags.length){const q=(window.requisicoes||[]).find(x=>String(x.num)===String(num||orig));
+    if(q&&q.itens){const usados=new Set();tags.forEach(t=>{const it=q.itens.find(i=>i.nome.trim()===t.nome.trim()&&!usados.has(i));if(!it)return;usados.add(it);
+      it.cod=t.c;if(!Number(it.recebido||0))it.codigoLote=t.c;});try{salvarDados();}catch(e){}}}
+  return ret;};
+})();
+</script>
